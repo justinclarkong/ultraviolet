@@ -1,0 +1,7 @@
+[project]
+name = "thesis2"
+version = "0.1.0"
+description = "A unified framework for invisible watermark detection and benchmarking"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
