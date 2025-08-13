@@ -8,3 +8,13 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Pytest cache
+.cache/
+.pytest_cache/
+
+*.jit
+
+ckpts/*.pth
+
+decoders/*

@@ -4,4 +4,12 @@ version = "0.1.0"
 description = "A unified framework for invisible watermark detection and benchmarking"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "av>=15.0.0",
+    "invisible-watermark>=0.2.0",
+    "matplotlib>=3.10.5",
+    "scikit-learn>=1.7.1",
+    "torch>=2.7.1",
+    "torchvision>=0.22.1",
+    "videoseal>=1.0.1",
+]
