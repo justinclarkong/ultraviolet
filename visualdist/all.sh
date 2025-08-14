@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-for i in ../input/images/{real,invisible-watermark,stable_diffusion,stable_signature,synthid}; do
+cd "${0%%/*}" || exit
+for i in ../input/images/*; do
 	./crop.sh "$i"
 	./filter.sh "$i"
 	./scale.sh "$i"
