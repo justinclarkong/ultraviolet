@@ -18,3 +18,8 @@ wheels/
 ckpts/*.pth
 
 decoders/*
+
+input/**/*compressed*
+input/**/*blurred*
+input/**/*scaled*
+input/**/*cropped*
