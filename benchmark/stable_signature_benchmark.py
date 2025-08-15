@@ -3,31 +3,9 @@ from modules.base.watermark_processor import WatermarkProcessor
 from .base_benchmark import BaseConfusionMatrixBenchmark, ConfusionMatrixConfig
 from pathlib import Path
 from typing import Any, Iterable, Optional, Tuple, List
-import re
 import matplotlib.pyplot as plt
-
-IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp")
-DISTORTION_TYPES = ("cropped", "blurred", "compressed", "scaled")
-DISTORTION_RX = re.compile(r"(cropped|blurred|compressed|scaled)", re.IGNORECASE)
-
-def infer_distortion_type(filename: str) -> str:
-    """
-    Infer the distortion type from the filename.
-    If no distortion type is found, return 'unknown'.
-    """
-    match = DISTORTION_RX.search(filename)
-    if not match:
-        return None
-    return match.group(1).lower()
-
-def iter_images(dir_path: Path) -> Iterable[Path]:
-    """
-    Iterate over all image files in the given directory.
-    This will yield paths to images with specified extensions.
-    """
-    for p in dir_path.iterdir():
-        if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
-            yield p
+from utils.benchmark_helper import iter_images, infer_distortion_type, DISTORTION_TYPES
+import sys
 
 class StableSignatureWatermarkBenchmark(BaseConfusionMatrixBenchmark):
     """
@@ -101,126 +79,71 @@ class StableSignatureWatermarkBenchmark(BaseConfusionMatrixBenchmark):
 
         real_paths, wm_paths = self._select_paths()
 
-        for p in real_paths:
+        print(f"Processing {len(real_paths)} real images...")
+        for idx, p in enumerate(real_paths, start=1):
             y_true.append(0)
             pred = self.watermark_processor.detect_from_file(str(p))
             y_pred.append(int(pred) if pred is not None else 0)
+            if idx % 10 == 0 or idx == len(real_paths):
+                sys.stdout.write(f"\rProcessed {idx}/{len(real_paths)} real images.")
+                sys.stdout.flush()
+        print()
         
-        for p in wm_paths:
+        print(f"Processing {len(wm_paths)} watermarked images...")
+        for idx, p in enumerate(wm_paths, start=1):
             y_true.append(1)
             pred = self.watermark_processor.detect_from_file(str(p))
             y_pred.append(int(pred) if pred is not None else 0)
-        
+            if idx % 10 == 0 or idx == len(wm_paths):
+                sys.stdout.write(f"\rProcessed {idx}/{len(wm_paths)} watermarked images.")
+                sys.stdout.flush()
+        print()
+
         print(f"Prepared {len(y_true)} samples: {len(real_paths)} real, {len(wm_paths)} watermarked")
         return y_true, y_pred
 
 
 if __name__ == "__main__":
     cfg = ConfusionMatrixConfig(labels=[0, 1])
-
     scenarios = [
-        ("overall", "Overall"),
+        # ("overall", "Overall"),
         ("undistorted", "Undistorted"),
-        ("distorted_combined", "Distorted Combined"),
-        *[(f"distorted_type:{dtype}", f"Distorted {dtype.capitalize()}") for dtype in DISTORTION_TYPES]
+        # ("distorted_combined", "Distorted Combined"),
+        # *[(f"distorted_type:{dtype}", f"Distorted {dtype.capitalize()}") for dtype in DISTORTION_TYPES],
     ]
 
-    # Run overall
-    bench = StableSignatureWatermarkBenchmark(subset="overall", config=cfg).run()
-    print("\n===== Overall =====")
-    print("Confusion Matrix:\n", bench.compute())
-    print("Accuracy:", bench.accuracy())
-    print(bench.report())
-    fig, ax = bench.plot(title=f"Overall - {bench.watermark_detector.__class__.__name__}")
-    ax.set_xlabel("Predicted")
-    ax.set_ylabel("True")
-    plt.tight_layout()
-    plt.show()
+    out_dir = Path("out")
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Run for undistorted only
-    # bench = StableSignatureWatermarkBenchmark(subset="undistorted", config=cfg).run()
-    # print("\n===== Undistorted =====")
-    # print("Confusion Matrix:\n", bench.compute())
-    # print("Accuracy:", bench.accuracy())
-    # print(bench.report())
-    # fig, ax = bench.plot(title=f"Undistorted - {bench.watermark_detector.__class__.__name__}")
-    # ax.set_xlabel("Predicted")
-    # ax.set_ylabel("True")
-    # plt.tight_layout()
-    # plt.show()
+    for key, title in scenarios:
+        try:
+            bench = StableSignatureWatermarkBenchmark(subset=key, config=cfg).run()
 
-    # # Run for blurred only
-    # bench = StableSignatureWatermarkBenchmark(subset="distorted_type:blurred", config=cfg).run()
-    # print("\n===== Distorted Blurred =====")
-    # print("Confusion Matrix:\n", bench.compute())
-    # print("Accuracy:", bench.accuracy())
-    # print(bench.report())
-    # fig, ax = bench.plot(title=f"Distorted Blurred - {bench.watermark_detector.__class__.__name__}")
-    # ax.set_xlabel("Predicted")
-    # ax.set_ylabel("True")
-    # plt.tight_layout()
-    # plt.show()
+            cm = bench.compute()
+            acc = bench.accuracy()
+            rep = bench.report()
 
-    # Run for cropped only
-    # bench = StableSignatureWatermarkBenchmark(subset="distorted_type:cropped", config=cfg).run()
-    # print("\n===== Distorted Cropped =====")
-    # print("Confusion Matrix:\n", bench.compute())
-    # print("Accuracy:", bench.accuracy())
-    # print(bench.report())
-    # fig, ax = bench.plot(title=f"Distorted Cropped - {bench.watermark_detector.__class__.__name__}")
-    # ax.set_xlabel("Predicted")
-    # ax.set_ylabel("True")
-    # plt.tight_layout()
-    # plt.show()
+            print(f"\n===== {title} =====")
+            print("Confusion Matrix:\n", cm)
+            print("Accuracy:", acc)
+            print(rep)
 
-    # Run for scaled only
-    # bench = StableSignatureWatermarkBenchmark(subset="distorted_type:scaled", config=cfg).run()
-    # print("\n===== Distorted Scaled =====")
-    # print("Confusion Matrix:\n", bench.compute())
-    # print("Accuracy:", bench.accuracy())
-    # print(bench.report())
-    # fig, ax = bench.plot(title=f"Distorted Scaled - {bench.watermark_detector.__class__.__name__}")
-    # ax.set_xlabel("Predicted")
-    # ax.set_ylabel("True")
-    # plt.tight_layout()
-    # plt.show()
+            base_name = f"stable_signature_{key.replace(':', '_')}"
+            report_path = out_dir / f"{base_name}.txt"
+            with report_path.open("w", encoding="utf-8") as f:
+                f.write("===== Stable Signature Watermark Benchmark Results =====\n")
+                f.write(f"Subset: {bench.subset}\n")
+                f.write(f"Confusion Matrix:\n{cm}\n")
+                f.write(f"Accuracy: {acc}\n")
+                f.write(f"Report:\n{rep}\n")
+                f.write(f"Watermark Detector: {bench.watermark_detector.__class__.__name__}\n")
 
-    # Run for compressed only
-    # bench = StableSignatureWatermarkBenchmark(subset="distorted_type:compressed", config=cfg).run()
-    # print("\n===== Distorted Compressed =====")
-    # print("Confusion Matrix:\n", bench.compute())
-    # print("Accuracy:", bench.accuracy())
-    # print(bench.report())
-    # fig, ax = bench.plot(title=f"Distorted Compressed - {bench.watermark_detector.__class__.__name__}")
-    # ax.set_xlabel("Predicted")
-    # ax.set_ylabel("True")
-    # plt.tight_layout()
-    # plt.show()
+            fig, ax = bench.plot(title=f"{title} - {bench.watermark_detector.__class__.__name__}")
+            ax.set_xlabel("Predicted")
+            ax.set_ylabel("True")
+            plt.tight_layout()
+            fig.savefig(out_dir / f"{base_name}.png", dpi=150)
+            plt.close(fig)
 
-    # Run for distorted scenarios only
-    # scenarios = [
-    #    ("distorted_type:blurred", "Distorted Blurred"),
-    #   ("distorted_type:cropped", "Distorted Cropped"),
-    #   ("distorted_type:scaled", "Distorted Scaled"),
-    #   ("distorted_type:compressed", "Distorted Compressed"),
-    # ]
-    # Uncomment the following lines to run all scenarios
-    # for key, title in scenarios:
-    #     bench = StableSignatureWatermarkBenchmark(subset=key, config=cfg).run()
-    #     print(f"\n===== {title} =====")
-    #    print("Confusion Matrix:\n", bench.compute())
-    #   print("Accuracy:", bench.accuracy())
-    #   print(bench.report())    
-
-    # for key, title in scenarios:
-    #     bench = StableSignatureWatermarkBenchmark(subset=key, config=cfg).run()
-    #     print(f"\n===== {title} =====")
-    #     print("Confusion Matrix:\n", bench.compute())
-    #     print("Accuracy:", bench.accuracy())
-    #     print(bench.report())
-
-    #     fig, ax = bench.plot(title=f"{title} - {bench.watermark_detector.__class__.__name__}")
-    #     ax.set_xlabel("Predicted")
-    #     ax.set_ylabel("True")
-    #     plt.tight_layout()
-    #     plt.show()
+        except Exception as e:
+            print(f"Error running scenario '{key}': {e}")
