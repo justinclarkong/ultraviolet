@@ -54,7 +54,7 @@ class InvisibleWatermark(WatermarkDecoderBase):
                 bit_array = np.unpackbits(np.frombuffer(decoded_content, dtype=np.uint8))
                 return bit_array.tolist()
         except Exception as e:
-            print(f"Error decoding watermark: {e}")
+            # print(f"Error decoding watermark: {e}") # DEBUG
             return None
     
     def detect(self, image: np.ndarray) -> bool:
