@@ -141,7 +141,12 @@ class BaseConfusionMatrixBenchmark(ABC):
             y_true.append(t)
             y_pred.append(pred)
 
-        csv_filename = f"labels_{self.subset}.csv"
+        if self.subset == "overall":
+            csv_filename = "labels_benchmark_overall.csv"
+        elif self.subset.startswith("distorted_type:"):
+            csv_filename = f"labels_benchmark_{self.subset.split(':')[1]}.csv"
+        else:
+            csv_filename = f"labels_benchmark_{self.subset}.csv"
         with open(csv_filename, "w", newline="", encoding="utf-8") as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(["image_path", "true_label", "predicted_label"])
