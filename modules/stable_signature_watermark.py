@@ -144,7 +144,7 @@ class StableSignatureWatermark(WatermarkDecoderBase):
         matches = np.count_nonzero(decoded_bits == self.watermark_data[:len(decoded_bits)])
         n = min(len(decoded_bits), self.watermark_length)
         pval = binomtest(matches, n, p=0.5, alternative='greater')
-        print(f"P-value of the detection: {pval.pvalue}")
+        # print(f"P-value of the detection: {pval.pvalue}") # DEBUG
         return pval.pvalue <= self.pv_threshold
     
     def verify(self, image: np.ndarray) -> dict:
