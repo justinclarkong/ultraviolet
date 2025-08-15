@@ -4,6 +4,7 @@ from .base_benchmark import BaseConfusionMatrixBenchmark, ConfusionMatrixConfig
 from typing import Optional
 from pathlib import Path
 import matplotlib.pyplot as plt
+from utils.benchmark_helper import DISTORTION_TYPES
 
 class InvisibleWatermarkBenchmark(BaseConfusionMatrixBenchmark):
     """
@@ -26,11 +27,11 @@ class InvisibleWatermarkBenchmark(BaseConfusionMatrixBenchmark):
 if __name__ == "__main__":
     cfg = ConfusionMatrixConfig(labels=[0, 1])
     scenarios = [
-        # ("overall", "Overall"),
+        ("overall", "Overall"),
         # ("undistorted", "Undistorted"),
         # ("distorted_combined", "Distorted Combined"),
         # *[(f"distorted_type:{dtype}", f"Distorted {dtype.capitalize()}") for dtype in DISTORTION_TYPES],
-        ("distorted_type:blurred", "Blurred"),
+        # ("distorted_type:blurred", "Blurred"),
     ]
 
     out_dir = Path("out")
@@ -49,10 +50,10 @@ if __name__ == "__main__":
             print("Accuracy:", acc)
             print(rep)
 
-            base_name = f"stable_signature_{key.replace(':', '_')}"
+            base_name = f"invisible_watermark_{key.replace(':', '_')}"
             report_path = out_dir / f"{base_name}.txt"
             with report_path.open("w", encoding="utf-8") as f:
-                f.write("===== Stable Signature Watermark Benchmark Results =====\n")
+                f.write("===== Invisible Watermark Benchmark Results =====\n")
                 f.write(f"Subset: {bench.subset}\n")
                 f.write(f"Confusion Matrix:\n{cm}\n")
                 f.write(f"Accuracy: {acc}\n")
