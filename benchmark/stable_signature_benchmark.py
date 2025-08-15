@@ -3,9 +3,12 @@ from modules.base.watermark_processor import WatermarkProcessor
 from .base_benchmark import BaseConfusionMatrixBenchmark, ConfusionMatrixConfig
 from pathlib import Path
 from typing import Any, Iterable, Optional, Tuple, List
-import matplotlib.pyplot as plt
 from utils.benchmark_helper import iter_images, infer_distortion_type, DISTORTION_TYPES
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import matplotlib.pyplot as plt
 import sys
+import csv
 
 class StableSignatureWatermarkBenchmark(BaseConfusionMatrixBenchmark):
     """
@@ -76,28 +79,48 @@ class StableSignatureWatermarkBenchmark(BaseConfusionMatrixBenchmark):
         """
         y_true: List[int] = []
         y_pred: List[int] = []
+        results = []
 
         real_paths, wm_paths = self._select_paths()
 
-        print(f"Processing {len(real_paths)} real images...")
-        for idx, p in enumerate(real_paths, start=1):
-            y_true.append(0)
-            pred = self.watermark_processor.detect_from_file(str(p))
-            y_pred.append(int(pred) if pred is not None else 0)
-            if idx % 10 == 0 or idx == len(real_paths):
-                sys.stdout.write(f"\rProcessed {idx}/{len(real_paths)} real images.")
-                sys.stdout.flush()
-        print()
+        def process_image(p: Path, true_label: int) -> tuple:
+                pred = self.watermark_processor.detect_from_file(str(p))
+                prediction = int(pred) if pred is not None else 0
+                return (str(p), true_label, prediction)
         
-        print(f"Processing {len(wm_paths)} watermarked images...")
-        for idx, p in enumerate(wm_paths, start=1):
-            y_true.append(1)
-            pred = self.watermark_processor.detect_from_file(str(p))
-            y_pred.append(int(pred) if pred is not None else 0)
-            if idx % 10 == 0 or idx == len(wm_paths):
-                sys.stdout.write(f"\rProcessed {idx}/{len(wm_paths)} watermarked images.")
+        with ThreadPoolExecutor() as executor:
+            real_futures = {executor.submit(process_image, p, 0): p for p in real_paths}
+            wm_futures = {executor.submit(process_image, p, 1): p for p in wm_paths}
+
+            real_done = 0
+            total_real = len(real_futures)
+            for future in as_completed(real_futures):
+                results.append(future.result())
+                real_done += 1
+                sys.stdout.write(f"\rProcessed {real_done}/{total_real} real images")
                 sys.stdout.flush()
-        print()
+            print()
+
+            wm_done = 0
+            total_wm = len(wm_futures)
+            for future in as_completed(wm_futures):
+                results.append(future.result())
+                wm_done += 1
+                sys.stdout.write(f"\rProcessed {wm_done}/{total_wm} watermarked images")
+                sys.stdout.flush()
+            print()
+
+        for _, t, pred in results:
+            y_true.append(t)
+            y_pred.append(pred)
+
+        csv_filename = f"labels_{self.subset}.csv"
+        with open(csv_filename, "w", newline="", encoding="utf-8") as csvfile:
+            writer = csv.writer(csvfile)
+            writer.writerow(["image_path", "true_label", "predicted_label"])
+            for path, true_label, predicted_label in results:
+                writer.writerow([path, true_label, predicted_label])
+        print(f"Results saved to {csv_filename}")
 
         print(f"Prepared {len(y_true)} samples: {len(real_paths)} real, {len(wm_paths)} watermarked")
         return y_true, y_pred
@@ -107,9 +130,10 @@ if __name__ == "__main__":
     cfg = ConfusionMatrixConfig(labels=[0, 1])
     scenarios = [
         # ("overall", "Overall"),
-        ("undistorted", "Undistorted"),
+        # ("undistorted", "Undistorted"),
         # ("distorted_combined", "Distorted Combined"),
         # *[(f"distorted_type:{dtype}", f"Distorted {dtype.capitalize()}") for dtype in DISTORTION_TYPES],
+        ("distorted_type:blurred", "Blurred"),
     ]
 
     out_dir = Path("out")

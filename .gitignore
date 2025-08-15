@@ -24,3 +24,5 @@ input/**/*blurred*
 input/**/*scaled*
 input/**/*cropped*
 out/
+
+**/*.csv
