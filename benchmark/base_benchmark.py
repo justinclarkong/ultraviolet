@@ -4,7 +4,12 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Optional, Sequence, Tuple, List
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from utils.benchmark_helper import iter_images, infer_distortion_type, DISTORTION_TYPES
+from utils.benchmark_helper import (
+    iter_media,
+    infer_distortion_type,
+    DISTORTION_TYPES,
+    DISTORTION_TYPES_VID,
+)
 
 from sklearn.metrics import (
     accuracy_score,
@@ -12,6 +17,7 @@ from sklearn.metrics import (
     confusion_matrix,
     precision_recall_fscore_support,
 )
+
 import numpy as np
 import sys
 import csv
@@ -38,7 +44,7 @@ class BaseConfusionMatrixBenchmark(ABC):
     Optionally override on_after_compute() to run custom post-processing.
     """
 
-    def __init__(self, config: Optional[ConfusionMatrixConfig] = None) -> None:
+    def __init__(self, config: Optional[ConfusionMatrixConfig] = None, include_videos: bool = False) -> None:
         self.config = config or ConfusionMatrixConfig()
         self.y_true_: Optional[np.ndarray] = None
         self.y_pred_: Optional[np.ndarray] = None
@@ -46,21 +52,23 @@ class BaseConfusionMatrixBenchmark(ABC):
         self.cm_: Optional[np.ndarray] = None
         self.real_dir: Optional[Path] = None
         self.wm_dir: Optional[Path] = None
+        self.include_videos: bool = include_videos
 
     def _select_paths(self) -> Tuple[List[Path], List[Path]]:
         """
-        Default implementation for selecting image paths based on the subset.
-        Uses self.real_dir, self.wm_dir, and self.subset.
+        Default implementation for selecting media paths (images/videos) based on the subset.
+        Uses self.real_dir, self.wm_dir, and self.subset. Controlled by self.include_videos.
         Subclasses may override if necessary.
         """
         if self.real_dir is None or self.wm_dir is None:
             raise ValueError("real_dir and wm_dir must be set.")
         
         subset = self.subset.lower()
+        valid_distortions = set(DISTORTION_TYPES) | set(DISTORTION_TYPES_VID)
 
         def select_for_dir(base: Path, want_undistorted: Optional[bool], dtype: Optional[str]) -> List[Path]:
             out: List[Path] = []
-            for p in iter_images(base):
+            for p in iter_media(base, include_videos=self.include_videos):
                 d = infer_distortion_type(p.name)
                 if want_undistorted is True and d is not None:
                     continue
@@ -70,12 +78,12 @@ class BaseConfusionMatrixBenchmark(ABC):
                     continue
                 out.append(p)
             if not out:
-                print(f"Warning: No images found in {base} with want_undistorted={want_undistorted} and dtype={dtype}")
+                print(f"Warning: No media found in {base} with want_undistorted={want_undistorted} and dtype={dtype}")
             return out
         
         if subset == "overall":
-            real = list(iter_images(self.real_dir))
-            wm = list(iter_images(self.wm_dir))
+            real = list(iter_media(self.real_dir, include_videos=self.include_videos))
+            wm = list(iter_media(self.wm_dir, include_videos=self.include_videos))
             return real, wm
         
         if subset == "undistorted":
@@ -90,13 +98,19 @@ class BaseConfusionMatrixBenchmark(ABC):
         
         if subset.startswith("distorted_type:"):
             dtype = subset.split(":", 1)[1].strip().lower()
-            if dtype not in DISTORTION_TYPES:
-                raise ValueError(f"Unknown distortion type: {dtype}. Valid types: {', '.join(DISTORTION_TYPES)}")
+            if dtype not in valid_distortions:
+                raise ValueError(
+                    f"Unknown distortion type: {dtype}. "
+                    f"Valid types: {', '.join(sorted(valid_distortions))}"
+                )
             real = select_for_dir(self.real_dir, False, dtype)
             wm = select_for_dir(self.wm_dir, False, dtype)
             return real, wm
         
-        raise ValueError(f"Unknown subset: {subset}. Valid options are: overall, undistorted, distorted_combined, distorted_type:<type>")
+        raise ValueError(
+            "Unknown subset: {subset}. Valid options are: overall, undistorted, "
+            "distorted_combined, distorted_type:<type>"
+        )
 
     def prepare_data(self) -> Tuple[Iterable[Any], Iterable[Any]]:
         """
