@@ -107,6 +107,10 @@ class WatermarkProcessor:
         """
         Detect if the watermark is present in the image/video file.
         """
+        from ..synthid_watermark import SynthIDWatermark
+        if type(self.decoder).__name__ == "SynthIDWatermark":
+            return self.decoder.detect(input_path)
+
         media, is_video = self._load_media(input_path)
         self._check_decoder_compatibility(is_video)
         return self.decoder.detect(media)

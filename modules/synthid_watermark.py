@@ -7,6 +7,7 @@ from typing import Optional
 
 import cv2
 from .base.watermark_abc import WatermarkDecoderBase, MediaType
+from .base.watermark_processor import WatermarkProcessor
 from pydoll.browser import Chrome
 from pydoll.browser.options import ChromiumOptions
 
@@ -86,16 +87,23 @@ class SynthIDWatermark(WatermarkDecoderBase):
             except Exception:
                 return False
 
-    def detect(self, media: "np.ndarray") -> bool:
+    # def detect(self, media: "np.ndarray") -> bool:
+    #     """Detect if the SynthID watermark is present in the image."""
+    #     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+    #         tmp_path = tmp.name
+    #     try:
+    #         cv2.imwrite(tmp_path, media)
+    #         return asyncio.run(self._async_detect(tmp_path))
+    #     finally:
+    #         if os.path.exists(tmp_path):
+    #             os.remove(tmp_path)
+
+    def detect(self, path: str) -> bool:
         """Detect if the SynthID watermark is present in the image."""
-        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-            tmp_path = tmp.name
-        try:
-            cv2.imwrite(tmp_path, media)
-            return asyncio.run(self._async_detect(tmp_path))
-        finally:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Image file {path} not found.")
+        
+        return asyncio.run(self._async_detect(path))
 
     def decode(self, media):
         """Decoding not supported for SynthID watermarks."""
@@ -107,10 +115,8 @@ class SynthIDWatermark(WatermarkDecoderBase):
         return {"detected": detected}
 
 if __name__ == "__main__":
-    # Example usage
-    import numpy as np
-    image_path = os.path.join(os.getcwd(), "input/images/synthid/1.png")
-    img = cv2.imread(image_path)
+    image_path = os.path.join(os.getcwd(), "input/images/synthid/2.png")
     watermark_detector = SynthIDWatermark()
-    result = watermark_detector.detect(img)
+    processor = WatermarkProcessor(decoder=watermark_detector)
+    result = processor.detect_from_file(image_path)
     print(f"SynthID watermark detected: {result}")

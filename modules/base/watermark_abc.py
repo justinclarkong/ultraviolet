@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from enum import Enum
 import numpy as np
+from typing import Union
 
 class MediaType(Enum):
     IMAGE = "image"
@@ -20,21 +21,21 @@ class WatermarkDecoderBase(ABC):
         pass
     
     @abstractmethod
-    def decode(self, media: np.ndarray) -> np.ndarray:
+    def decode(self, media: Union[np.ndarray, str]) -> np.ndarray:
         """
         Decode the watermark from the image.
         """
         pass
 
     @abstractmethod
-    def detect(self, media: np.ndarray) -> bool:
+    def detect(self, media: Union[np.ndarray, str]) -> bool:
         """
         Detect if the watermark is present in the image.
         """
         pass
 
     @abstractmethod
-    def verify(self, media: np.ndarray) -> dict:
+    def verify(self, media: Union[np.ndarray, str]) -> dict:
         """
         Verify if the watermark bits match the original bits.
         """
