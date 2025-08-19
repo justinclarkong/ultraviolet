@@ -8,6 +8,7 @@ dependencies = [
     "av>=15.0.0",
     "invisible-watermark>=0.2.0",
     "matplotlib>=3.10.5",
+    "pydoll-python>=2.6.0",
     "scikit-learn>=1.7.1",
     "torch>=2.7.1",
     "torchvision>=0.22.1",
