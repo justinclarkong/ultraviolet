@@ -1,10 +1,8 @@
-from .base.watermark_abc import WatermarkDecoderBase
-from .base.watermark_processor import WatermarkProcessor, MediaType
+from .base.watermark_abc import WatermarkDecoderBase, MediaType
 from torchvision.transforms.functional import to_tensor
 from utils.video_seal_helper import setup_model_from_model_card_fixed
 from videoseal.evals.metrics import bit_accuracy, pvalue
 from videoseal.models import Videoseal
-from pathlib import Path
 from typing import Optional
 
 import torch
@@ -152,24 +150,23 @@ class VideoSealWatermark(WatermarkDecoderBase):
     
 if __name__ == "__main__":
     videoseal = VideoSealWatermark()
-    processor = WatermarkProcessor(decoder=videoseal)
 
     # Testing watermark of real videos
     print("Processing real video for watermark detection and decoding...")
     vpath_real = "input/videos/real/BoyMakingUp2_640x360_50fps_10bit_420.mp4"
-    detect_real = processor.detect_from_file(vpath_real)
+    detect_real = videoseal.detect_from_file(vpath_real)
     print(f"Watermark detected in real video: {detect_real}")
-    decoded_message_real = processor.decode_from_file(vpath_real)
+    decoded_message_real = videoseal.decode_from_file(vpath_real)
     print(f"Decoded message from real video: {decoded_message_real}")
-    verification_result_real = processor.verify_from_file(vpath_real)
+    verification_result_real = videoseal.verify_from_file(vpath_real)
     print(f"Verification result for real video: {verification_result_real}")
     print("*-*" * 50)
     # Testing watermark of VideoSeal videos
     print("Processing VideoSeal video for watermark detection and decoding...")
     vpath_wm = "input/videos/video_seal/2.mp4"
-    detect_wm = processor.detect_from_file(vpath_wm)
+    detect_wm = videoseal.detect_from_file(vpath_wm)
     print(f"Watermark detected in VideoSeal video: {detect_wm}")
-    decoded_message_wm = processor.decode_from_file(vpath_wm)
+    decoded_message_wm = videoseal.decode_from_file(vpath_wm)
     print(f"Decoded message from VideoSeal video: {decoded_message_wm}")
-    verification_result_wm = processor.verify_from_file(vpath_wm)
+    verification_result_wm = videoseal.verify_from_file(vpath_wm)
     print(f"Verification result for VideoSeal video: {verification_result_wm}")

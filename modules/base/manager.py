@@ -3,7 +3,6 @@ import importlib
 import inspect
 from typing import List, Dict, Type
 from .watermark_abc import WatermarkDecoderBase, MediaType
-from .watermark_processor import WatermarkProcessor
 
 class DecoderManager:
     """
@@ -63,20 +62,19 @@ class DecoderManager:
             print("No watermark decoders found.")
             return results
         
-        processor_temp = WatermarkProcessor(self.decoder_classes[0]())
-        is_video = processor_temp._detect_media_type(image_path)
+        # processor_temp = WatermarkProcessor(self.decoder_classes[0]())
+        # is_video = processor_temp._detect_media_type(image_path)
 
-        compatible_decoders = self._get_compatible_decoders(is_video)
-        if not compatible_decoders:
-            print(f"No compatible decoders found for {'video' if is_video else 'image'} media.")
-            return results
+        # compatible_decoders = self._get_compatible_decoders(is_video)
+        # if not compatible_decoders:
+        #     print(f"No compatible decoders found for {'video' if is_video else 'image'} media.")
+        #     return results
 
-        print(f"Running {len(compatible_decoders)} decoders on media: {image_path}")
-        for decoder_class in compatible_decoders:
+        # print(f"Running {len(compatible_decoders)} decoders on media: {image_path}")
+        for decoder_class in self.decoder_classes:
             try:
                 decoder_instance = decoder_class()
-                processor = WatermarkProcessor(decoder_instance)
-                result = processor.detect_from_file(image_path)
+                result = decoder_instance.detect_from_file(image_path)
                 results[decoder_class.__name__] = {
                     "message": "Watermark detected" if result else "No watermark detected"
                 }

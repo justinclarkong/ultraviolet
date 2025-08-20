@@ -1,5 +1,4 @@
-from .base.watermark_abc import WatermarkDecoderBase
-from .base.watermark_processor import WatermarkProcessor, MediaType
+from .base.watermark_abc import WatermarkDecoderBase, MediaType
 from utils.bitstr_helper import msg2str, str2msg
 from encoders.hidden.models import HiddenDecoder, HiddenEncoder, EncoderWithJND
 from encoders.hidden.attenuations import JND
@@ -169,44 +168,18 @@ class StableSignatureWatermark(WatermarkDecoderBase):
         }
 
 if __name__ == "__main__":
-    decoder = StableSignatureWatermark()
-    processor = WatermarkProcessor(decoder=decoder)
-    # Uncomment the following lines to test with real images and StableSignature images
-    # imgpath_real = "input/images/real/4.1.01.tiff"
-    # print("Processing real image for watermark detection and decoding...")
-    # detect_real = processor.detect_from_file(imgpath_real)
-    # print(f"Watermark detected in real image: {detect_real}")
-    # decoded_message_real = processor.decode_from_file(imgpath_real)
-    # print(f"Decoded message from real image: {decoded_message_real}")
-    # verification_result_real = processor.verify_from_file(imgpath_real)
-    # print(f"Verification result for real image: {verification_result_real}")
-    # print("*-*" * 50)
-    # imgpath_wm = "input/images/stable_signature/1.jpeg"
-    # print("Processing StableSignature image for watermark detection and decoding...")
-    # detect_wm = processor.detect_from_file(imgpath_wm)
-    # print(f"Watermark detected in StableSignature image: {detect_wm}")
-    # decoded_message_wm = processor.decode_from_file(imgpath_wm)
-    # print(f"Decoded message from StableSignature image: {decoded_message_wm}")
-    # verification_result_wm = processor.verify_from_file(imgpath_wm)
-    # print(f"Verification result for StableSignature image: {verification_result_wm}")
+    stablesignature = StableSignatureWatermark()
 
-    count_wm = 0
-    for imgpath in Path("input/images/stable_signature").glob("*.png"):
-        detect_wm = processor.detect_from_file(str(imgpath))
-        if detect_wm:
-            # print(f"Watermark detected in {imgpath.name}")
-            count_wm += 1
-        verify_wm = processor.verify_from_file(str(imgpath))
-        print(f"{imgpath.name}: {verify_wm['bit_accuracy']:.2f}")
+    imgpath = f"input/images/real/4.1.01.tiff"
+    detect_real = stablesignature.detect_from_file(imgpath)
+    if detect_real:
+        print(f"Watermark incorrectly detected in {imgpath}")
+    verify_real = stablesignature.verify_from_file(imgpath)
+    print(f"{imgpath}: {verify_real['bit_accuracy']:.2f}")
 
-    count_real = 0
-    for imgpath in Path("input/images/real").glob("*.tiff"):
-        detect_real = processor.detect_from_file(str(imgpath))
-        if detect_real:
-            # print(f"Watermark incorrectly detected in {imgpath.name}")
-            count_real += 1
-        verify_real = processor.verify_from_file(str(imgpath))
-        print(f"{imgpath.name}: {verify_real['bit_accuracy']:.2f}")
-
-    print(f"Total StableSignature images with detected watermark: {count_wm}")
-    print(f"Total real images with incorrectly detected watermark: {count_real}")
+    imgpath = f"input/images/stable_signature/1.png"
+    detect_wm = stablesignature.detect_from_file(imgpath)
+    if detect_wm:
+        print(f"Watermark detected in {imgpath}")
+    verify_wm = stablesignature.verify_from_file(imgpath)
+    print(f"{imgpath}: {verify_wm['bit_accuracy']:.2f}")

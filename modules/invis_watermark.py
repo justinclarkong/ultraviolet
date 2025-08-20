@@ -1,9 +1,6 @@
 from imwatermark import WatermarkDecoder
 from typing import List, Union, Optional
 from .base.watermark_abc import WatermarkDecoderBase, MediaType
-from .base.watermark_processor import WatermarkProcessor
-from PIL import Image
-from pathlib import Path
 import numpy as np
 
 # Watermark message from Stability AI, encoded as an integer.
@@ -109,10 +106,12 @@ class InvisibleWatermark(WatermarkDecoderBase):
             "confidence": confidence_msg
         }
 
-            
-    if __name__ == "__main__":
-        imgpath = "input/images/invisible-watermark/1.png"
-        imgpathreal = "input/images/real/4.1.01.tiff"
-        detect = WatermarkProcessor(InvisibleWatermark())
-        detected = detect.detect_from_file(imgpath)
-        print(f"Watermarked? {detected}")
+        
+if __name__ == "__main__":
+    imgpath = "input/images/invisible-watermark/1.png"
+    imgpathreal = "input/images/real/4.1.01.tiff"
+    detector = InvisibleWatermark()
+    detect = detector.detect_from_file(imgpath)
+    print(f"Watermarked? {detect}")
+    detect = detector.detect_from_file(imgpathreal)
+    print(f"Watermarked? (Shouldn't be) {detect}")
