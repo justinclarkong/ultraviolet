@@ -159,11 +159,11 @@ class BaseConfusionMatrixBenchmark(ABC):
             y_pred.append(pred)
 
         if self.subset == "overall":
-            csv_filename = "labels_benchmark_overall.csv"
+            csv_filename = f"labels_benchmark_overall_{self.watermark_detector.__class__.__name__}.csv"
         elif self.subset.startswith("distorted_type:"):
-            csv_filename = f"labels_benchmark_{self.subset.split(':')[1]}.csv"
+            csv_filename = f"labels_benchmark_{self.subset.split(':')[1]}_{self.watermark_detector.__class__.__name__}.csv"
         else:
-            csv_filename = f"labels_benchmark_{self.subset}.csv"
+            csv_filename = f"labels_benchmark_{self.subset}_{self.watermark_detector.__class__.__name__}.csv"
         with open(csv_filename, "w", newline="", encoding="utf-8") as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(["image_path", "true_label", "predicted_label"])
