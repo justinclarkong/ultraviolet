@@ -3,6 +3,7 @@ import importlib
 import inspect
 from typing import List, Dict, Type
 from .watermark_abc import WatermarkDecoderBase, MediaType
+from utils.wm_helper import detect_media_type
 
 class DecoderManager:
     """
@@ -57,20 +58,20 @@ class DecoderManager:
         """
             Runs all discovered decoders on the given image path.
         """
+        image_path = str(pathlib.Path.cwd() / image_path)
         results = {}
         if not self.decoder_classes:
             print("No watermark decoders found.")
             return results
         
-        # processor_temp = WatermarkProcessor(self.decoder_classes[0]())
-        # is_video = processor_temp._detect_media_type(image_path)
+        is_video = detect_media_type(image_path)
 
-        # compatible_decoders = self._get_compatible_decoders(is_video)
-        # if not compatible_decoders:
-        #     print(f"No compatible decoders found for {'video' if is_video else 'image'} media.")
-        #     return results
+        compatible_decoders = self._get_compatible_decoders(is_video)
+        if not compatible_decoders:
+            print(f"No compatible decoders found for {'video' if is_video else 'image'} media.")
+            return results
 
-        # print(f"Running {len(compatible_decoders)} decoders on media: {image_path}")
+        print(f"Running {len(compatible_decoders)} decoders on media: {image_path}")
         for decoder_class in self.decoder_classes:
             try:
                 decoder_instance = decoder_class()
@@ -79,7 +80,10 @@ class DecoderManager:
                     "message": "Watermark detected" if result else "No watermark detected"
                 }
             except Exception as e:
-                print(f"Error running decoder {decoder_class.__name__}: {e}")
+                # print(f"Error running decoder {decoder_class.__name__}: {e}")
+                results[decoder_class.__name__] = {
+                    "message": "No watermark detected",
+                }
 
         return results
     
