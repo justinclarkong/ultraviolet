@@ -27,3 +27,5 @@ input/**/*filtered*
 out/
 
 **/*.csv
+
+input/**/test/
