@@ -125,9 +125,12 @@ class BaseConfusionMatrixBenchmark(ABC):
         real_paths, wm_paths = self._select_paths()
 
         def process_image(p: Path, true_label: int) -> tuple:
-                pred = self.watermark_processor.detect_from_file(str(p))
-                prediction = int(pred) if pred is not None else 0
-                return (str(p), true_label, prediction)
+            try:
+                pred = self.watermark_detector.detect_from_file(str(p))
+            except Exception as e:
+                pred = 0
+            prediction = int(pred) if pred is not None else 0
+            return (str(p), true_label, prediction)
         
         with ThreadPoolExecutor() as executor:
             real_futures = {executor.submit(process_image, p, 0): p for p in real_paths}
