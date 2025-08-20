@@ -1,5 +1,4 @@
 from modules.videoseal_watermark import VideoSealWatermark
-from modules.base.watermark_processor import WatermarkProcessor
 from .base_benchmark import BaseConfusionMatrixBenchmark, ConfusionMatrixConfig
 from pathlib import Path
 from typing import Optional
@@ -20,7 +19,6 @@ class VideoSealWatermarkBenchmark(BaseConfusionMatrixBenchmark):
         super().__init__(config or ConfusionMatrixConfig(), include_videos=True)
         self.subset = subset
         self.watermark_detector = VideoSealWatermark()
-        self.watermark_processor = WatermarkProcessor(self.watermark_detector)
         self.real_dir = Path("input/videos/real")
         self.wm_dir = Path("input/videos/video_seal")
 

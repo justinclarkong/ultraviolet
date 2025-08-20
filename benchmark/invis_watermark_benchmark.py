@@ -1,5 +1,4 @@
 from modules.invis_watermark import InvisibleWatermark
-from modules.base.watermark_processor import WatermarkProcessor
 from .base_benchmark import BaseConfusionMatrixBenchmark, ConfusionMatrixConfig
 from typing import Optional
 from pathlib import Path
@@ -20,7 +19,6 @@ class InvisibleWatermarkBenchmark(BaseConfusionMatrixBenchmark):
         super().__init__(config or ConfusionMatrixConfig())
         self.subset = subset
         self.watermark_detector = InvisibleWatermark()
-        self.watermark_processor = WatermarkProcessor(self.watermark_detector)
         self.real_dir = Path("input/images/real")
         self.wm_dir = Path("input/images/invisible-watermark")
 

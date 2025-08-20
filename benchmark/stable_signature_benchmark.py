@@ -1,5 +1,4 @@
 from modules.stable_signature_watermark import StableSignatureWatermark
-from modules.base.watermark_processor import WatermarkProcessor
 from .base_benchmark import BaseConfusionMatrixBenchmark, ConfusionMatrixConfig
 from pathlib import Path
 from typing import Optional
@@ -20,7 +19,6 @@ class StableSignatureWatermarkBenchmark(BaseConfusionMatrixBenchmark):
         super().__init__(config or ConfusionMatrixConfig())
         self.subset = subset
         self.watermark_detector = StableSignatureWatermark()
-        self.watermark_processor = WatermarkProcessor(self.watermark_detector)
         self.real_dir = Path("input/images/real")
         self.wm_dir = Path("input/images/stable_signature")
 
