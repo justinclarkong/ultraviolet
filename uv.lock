@@ -1396,7 +1396,7 @@ wheels = [
 ]
 
 [[package]]
-name = "thesis2"
+name = "ultraviolet"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -1,5 +1,5 @@
 def main():
-    print("Hello from thesis2!")
+    print("Hello from ultraviolet!")
 
 
 if __name__ == "__main__":
