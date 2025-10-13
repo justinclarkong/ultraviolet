@@ -1,0 +1,38 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: ULTRAVIOLET
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: Justin Clark
+    family-names: Ong
+    email: jhong@student.apc.edu.ph
+    affiliation: Asia Pacific College
+  - given-names: Brylle Ace
+    family-names: Nunez
+    email: bmnunez2@student.apc.edu.ph
+    affiliation: Asia Pacific College
+  - given-names: Maryrose
+    family-names: Pergis
+    email: mrpergis@student.apc.edu.ph
+    affiliation: Asia Pacific College
+  - given-names: Kyle Philippe
+    family-names: Santos
+    email: kpsantos@student.apc.edu.ph
+    affiliation: Asia Pacific College
+repository-code: 'https://github.com/justinclarkong/ultraviolet'
+abstract: >-
+  Python implementation of ULTRAVIOLET: a unified software
+  framework for detecting and benchmarking invisible
+  watermark-based AI generated image detection algorithms.
+keywords:
+  - SynthID
+  - Stable Signature
+  - VideoSeal
+  - Invisible Watermark
+  - Watermark
+license: MIT
