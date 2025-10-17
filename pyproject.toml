@@ -1,5 +1,5 @@
 [project]
-name = "ultraviolet"
+name = "thesis2"
 version = "0.1.0"
 description = "A unified framework for invisible watermark detection and benchmarking"
 readme = "README.md"
@@ -10,7 +10,9 @@ dependencies = [
     "matplotlib>=3.10.5",
     "pydoll-python>=2.6.0",
     "scikit-learn>=1.7.1",
+    "streamlit>=1.49.1",
     "torch>=2.7.1",
     "torchvision>=0.22.1",
+    "tqdm>=4.67.1",
     "videoseal>=1.0.1",
 ]

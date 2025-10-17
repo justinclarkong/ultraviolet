@@ -43,8 +43,14 @@ class BaseConfusionMatrixBenchmark(ABC):
     Subclasses must implement prepare_data() to provide y_true and y_pred.
     Optionally override on_after_compute() to run custom post-processing.
     """
+    SCENARIOS: dict[str, str] = {
+        "overall": "Overall",
+        "undistorted": "Undistorted",
+        "distorted_combined": "Distorted Combined",
+        **{f"distorted_type:{dtype}": f"Distorted {dtype.capitalize()}" for dtype in DISTORTION_TYPES},
+    }
 
-    def __init__(self, config: Optional[ConfusionMatrixConfig] = None, include_videos: bool = False) -> None:
+    def __init__(self, config: Optional[ConfusionMatrixConfig] = None, include_videos: bool = False, use_tqdm: bool = False) -> None:
         self.config = config or ConfusionMatrixConfig()
         self.y_true_: Optional[np.ndarray] = None
         self.y_pred_: Optional[np.ndarray] = None
@@ -53,6 +59,19 @@ class BaseConfusionMatrixBenchmark(ABC):
         self.real_dir: Optional[Path] = None
         self.wm_dir: Optional[Path] = None
         self.include_videos: bool = include_videos
+        self.use_tqdm: bool = use_tqdm
+
+    @classmethod
+    def scenarios(cls) -> List[Tuple[str, str]]:
+        return list(cls.SCENARIOS.items())
+    
+    @classmethod
+    def scenario_keys(cls) -> list[str]:
+        return list(cls.SCENARIOS.keys())
+    
+    @classmethod
+    def scenario_help(cls) -> str:
+        return ", ".join(f"{k} ({v})" for k, v in cls.SCENARIOS.items())
 
     def _select_paths(self) -> Tuple[List[Path], List[Path]]:
         """
@@ -108,7 +127,7 @@ class BaseConfusionMatrixBenchmark(ABC):
             return real, wm
         
         raise ValueError(
-            "Unknown subset: {subset}. Valid options are: overall, undistorted, "
+            f"Unknown subset: {subset}. Valid options are: overall, undistorted, "
             "distorted_combined, distorted_type:<type>"
         )
 
@@ -131,28 +150,54 @@ class BaseConfusionMatrixBenchmark(ABC):
                 pred = 0
             prediction = int(pred) if pred is not None else 0
             return (str(p), true_label, prediction)
-        
+
+        use_tqdm = bool(self.use_tqdm)
+        tqdm_cls = None
+        if use_tqdm:
+            try:
+                from tqdm.auto import tqdm as tqdm_cls
+            except Exception:
+                use_tqdm = False
+
         with ThreadPoolExecutor() as executor:
             real_futures = {executor.submit(process_image, p, 0): p for p in real_paths}
             wm_futures = {executor.submit(process_image, p, 1): p for p in wm_paths}
 
+            # Real
+            if use_tqdm:
+                pbar_real = tqdm_cls(total=len(real_futures), desc="Real", unit="img")
             real_done = 0
             total_real = len(real_futures)
             for future in as_completed(real_futures):
                 results.append(future.result())
                 real_done += 1
-                sys.stdout.write(f"\rProcessed {real_done}/{total_real} real images")
-                sys.stdout.flush()
-            print()
+                if use_tqdm:
+                    pbar_real.update(1)
+                else:
+                    sys.stdout.write(f"\rProcessed {real_done}/{total_real} real images")
+                    sys.stdout.flush()
+            if use_tqdm:
+                pbar_real.close()
+            else:
+                print()
 
+            # Watermarked
+            if use_tqdm:
+                pbar_wm = tqdm_cls(total=len(wm_futures), desc="Watermarked", unit="img")
             wm_done = 0
             total_wm = len(wm_futures)
             for future in as_completed(wm_futures):
                 results.append(future.result())
                 wm_done += 1
-                sys.stdout.write(f"\rProcessed {wm_done}/{total_wm} watermarked images")
-                sys.stdout.flush()
-            print()
+                if use_tqdm:
+                    pbar_wm.update(1)
+                else:
+                    sys.stdout.write(f"\rProcessed {wm_done}/{total_wm} watermarked images")
+                    sys.stdout.flush()
+            if use_tqdm:
+                pbar_wm.close()
+            else:
+                print()
 
         for _, t, pred in results:
             y_true.append(t)

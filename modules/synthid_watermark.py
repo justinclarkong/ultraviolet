@@ -1,6 +1,7 @@
 import asyncio
 import os
 import platform
+import requests
 import shutil
 from typing import Optional
 
@@ -71,13 +72,25 @@ class SynthIDWatermark(WatermarkDecoderBase):
 
     async def _async_detect(self, filepath: str) -> bool:
         async with Chrome(options=self.options) as browser:
+            headers = {
+                'User-Agent': 'ultraviolet/1.0',
+            }
+
+            files = {
+                'file': open(filepath, 'rb'),
+                'expires': (None, '1'),
+            }
+
+            # note: this is a placeholder API for public demonstration purposes
+            # proper APIs such as Amazon S3 buckets should be used for benchmarking
+            response = requests.post('https://0x0.st', headers=headers, files=files)
+
             tab = await browser.start()
-            await tab.go_to("https://www.google.com/?olud")
-            file_input = await tab.find(tag_name="input", type="file", timeout=10)
-            await file_input.set_input_files([filepath])
-            await (await tab.find(tag_name="span", text="About this image", timeout=10)).click()
+            await tab.go_to(f"https://lens.google.com/uploadbyurl?url={response.text}")
+            element = await tab.find(class_name='GIEFpf', timeout=60)
+
             try:
-                element = await tab.find(class_name="RbVNtf", timeout=10)
+                element = await tab.find(class_name="RbVNtf", timeout=1)
                 text = await element.text
                 return text == "Made with Google AI"
             except Exception:

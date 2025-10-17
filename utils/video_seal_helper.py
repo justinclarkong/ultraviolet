@@ -143,7 +143,6 @@ def setup_model_fixed(config, ckpt_path):
     if os.path.exists(ckpt_path):
         checkpoint = torch.load(ckpt_path, map_location='cpu', weights_only=True)
         msg = wam.load_state_dict(checkpoint['model'], strict=False)
-        print(f"Model loaded successfully from {ckpt_path} with message: {msg}")
     else:
         raise FileNotFoundError(f"Checkpoint path does not exist: {ckpt_path}")
 
@@ -169,7 +168,6 @@ def maybe_download_checkpoint(url):
         filename = os.path.abspath(os.path.join("ckpts", basename))
 
         if os.path.exists(filename):
-            print(f"File {filename} exists, skipping download")
             return filename
 
         response = requests.get(url)
